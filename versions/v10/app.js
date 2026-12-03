@@ -155,7 +155,7 @@
       overlay.querySelector('[data-retry]').onclick=()=>{video.load();play();};
     };
     function key(e){
-      if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)&&e.key.toLowerCase()!=='p'||e.repeat)return;
+      if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.key.toLowerCase()!=='p'||e.repeat)return;
       if((e.code==='Space'||e.key===' ')&&controlled&&running){
         e.preventDefault();if(video.ended||video.currentTime>=delay)nextMovie();
       }else if(e.key.toLowerCase()==='p'){e.preventDefault();paused?play():pause();}
