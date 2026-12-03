@@ -6,11 +6,11 @@
 /* V10: opaque movie start screen, optional example, immersive study viewing. */
 .movie-overlay{background:#18392c}
 .v10-skip-example{display:block;clear:both;margin:12px auto 0;text-decoration:underline;text-underline-offset:4px}
-#experiment-player:fullscreen{width:100vw;height:100vh;padding:0!important;background:#142b22!important;overflow:auto}
-#experiment-player:fullscreen .movie-card{width:100%;max-width:none;min-height:100%;padding:0;border-radius:0;background:#142b22;display:flex;flex-direction:column;justify-content:center}
-#experiment-player:fullscreen .movie-stage{width:min(100vw,calc((100vh - 100px)*4/3));height:auto;aspect-ratio:4/3;max-width:none;flex-shrink:0}
-#experiment-player:fullscreen .movie-keyboard-reminder{color:white!important;margin:8px auto!important}
-#experiment-player:fullscreen .movie-actions{justify-content:center;margin:0 auto 8px;gap:10px}
+#experiment-player:is(:fullscreen,.study-immersive){width:100vw;height:100vh;padding:0!important;background:#142b22!important;overflow:auto}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-card{width:100%;max-width:none;min-height:100%;padding:0;border-radius:0;background:#142b22;display:flex;flex-direction:column;justify-content:center}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-stage{width:min(100vw,calc((100vh - 100px)*4/3));height:auto;aspect-ratio:4/3;max-width:none;flex-shrink:0}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-keyboard-reminder{color:white!important;margin:8px auto!important}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-actions{justify-content:center;margin:0 auto 8px;gap:10px}
 
 .movie-overlay{background:#18392c!important}
 .movie-overlay p{font-size:20px;line-height:1.5;max-width:460px}
@@ -22,3 +22,5 @@
 .movie-status:empty{display:none}
 .movie-actions{justify-content:center}
 .movie-actions button{min-width:74px;padding:8px 14px}
+
+#experiment-player.study-immersive{position:fixed;inset:0;z-index:1000}

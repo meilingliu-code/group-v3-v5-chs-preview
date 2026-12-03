@@ -117,7 +117,7 @@
     player.innerHTML='<section class="movie-card"><div class="movie-stage"><video playsinline preload="auto" aria-label="GROUP study movie" src="'+esc(source)+'"></video><div class="movie-overlay"><div><h2>'+(movieIndex===0?'The study starts now':'Ready?')+'</h2>'+(movieIndex===0?'<p>Start when your baby is looking at the screen.</p>':'')+'<button type="button" data-play aria-label="Start movie">'+icon('▶','Start')+'</button></div></div></div><p class="movie-status" role="status"></p><p class="movie-keyboard-reminder">Press <kbd>P</kbd> to pause</p><div class="movie-actions"><button type="button" data-replay aria-label="Replay current movie from the beginning">'+icon('↻','Replay')+'</button><button type="button" data-pause aria-label="Pause movie">'+icon('Ⅱ','Pause')+'</button></div></section>';
     const video=player.querySelector('video'),overlay=player.querySelector('.movie-overlay'),status=player.querySelector('.movie-status'),pauseButton=player.querySelector('[data-pause]');
     let running=false,paused=false,timer=null,disposed=false,attempt=0;
-    function requestFullscreen(){if(!document.fullscreenElement&&player.requestFullscreen)player.requestFullscreen().catch(()=>{});}
+    function requestFullscreen(){player.classList.add('study-immersive');if(!document.fullscreenElement&&player.requestFullscreen)player.requestFullscreen().catch(()=>{});}
     function play(){
       if(disposed)return;
       requestFullscreen();clearTimeout(timer);attempt++;const playAttempt=attempt;
@@ -155,6 +155,7 @@
       overlay.querySelector('[data-retry]').onclick=()=>{video.load();play();};
     };
     function key(e){
+      if(e.key==='Escape'){player.classList.remove('study-immersive');if(document.fullscreenElement===player)document.exitFullscreen?.().catch(()=>{});return;}
       if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.key.toLowerCase()!=='p'||e.repeat)return;
       if((e.code==='Space'||e.key===' ')&&controlled&&running){
         e.preventDefault();if(video.ended||video.currentTime>=delay)nextMovie();
@@ -169,7 +170,7 @@
   }
   function show(position){
     generation++;movieCleanup();movieCleanup=()=>{};stopMedia();
-    if(order[position]!=='group-assignment-block'&&document.fullscreenElement===player)document.exitFullscreen?.().catch(()=>{});
+    if(order[position]!=='group-assignment-block'){player.classList.remove('study-immersive');if(document.fullscreenElement===player)document.exitFullscreen?.().catch(()=>{});}
     index=position;picker.value=String(index);syncResearcherNavigation();const id=order[index],f=frames[id];
     try{
       if(id==='group-cover-welcome-v1'){initializeShared();instruction(id,f);}
