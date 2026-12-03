@@ -24,3 +24,32 @@
 .movie-actions button{min-width:74px;padding:8px 14px}
 
 #experiment-player.study-immersive{position:fixed;inset:0;z-index:1000}
+
+/* Keep transport controls in their own rows; size video to the remaining space. */
+#experiment-player:is(:fullscreen,.study-immersive){
+  height:100vh;height:100dvh;min-height:0;overflow:hidden;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-card{
+  height:100%;min-height:0;margin:0;padding:8px 8px max(8px,env(safe-area-inset-bottom));
+  display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:0;
+  overflow:hidden;box-shadow:none;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-stage{
+  width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto;
+  margin:0;overflow:hidden;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-stage video{
+  width:100%;height:100%;object-fit:contain;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-keyboard-reminder{
+  margin:6px 0!important;line-height:20px;font-size:14px;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-actions{
+  margin:0;align-items:center;flex-wrap:nowrap;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-actions button{
+  min-height:58px;padding:6px 14px;
+}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-actions .transport-symbol{
+  font-size:26px;
+}
