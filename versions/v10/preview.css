@@ -53,3 +53,10 @@
 #experiment-player:is(:fullscreen,.study-immersive) .movie-actions .transport-symbol{
   font-size:26px;
 }
+
+/* Walkthrough controls remain visible even when narration/review tools are hidden. */
+.gi-walkthrough .gi-walkthrough-transport{display:flex!important;justify-content:center;align-items:center;gap:10px;margin:10px auto 12px;clear:both}
+.gi-walkthrough-transport button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:72px;min-height:58px;padding:6px 14px;border:1px solid #b8cec0;border-radius:10px;background:#f0f7f3;color:#315e4b;font:inherit;cursor:pointer}
+.gi-walkthrough-transport button>span{font:700 26px/1 Arial,sans-serif}
+.gi-walkthrough-transport button>small{font:600 13px/1.3 'Segoe UI',Arial,sans-serif}
+.gi-walkthrough-transport button:focus-visible{outline:3px solid #456da9;outline-offset:3px}
