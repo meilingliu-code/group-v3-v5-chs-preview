@@ -60,3 +60,12 @@
 .gi-walkthrough-transport button>span{font:700 26px/1 Arial,sans-serif}
 .gi-walkthrough-transport button>small{font:600 13px/1.3 'Segoe UI',Arial,sans-serif}
 .gi-walkthrough-transport button:focus-visible{outline:3px solid #456da9;outline-offset:3px}
+
+/* Persistent buffered player: retain the last picture until the next clip has a frame. */
+.continuous-stage video,.continuous-stage .movie-hold{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.continuous-stage video{z-index:0}
+.continuous-stage .movie-hold{z-index:1}
+.continuous-stage .movie-overlay{z-index:2}
+.movie-context{display:flex;align-items:center;justify-content:center;gap:8px 24px;flex-wrap:wrap;padding:6px 8px;color:#294b40;text-align:center;line-height:20px;font-size:14px}
+.movie-context strong{font-size:16px}
+#experiment-player:is(:fullscreen,.study-immersive) .movie-context{color:white}

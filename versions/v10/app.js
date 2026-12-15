@@ -108,66 +108,51 @@
   }
   function movie({training=false}={}){
     if(training){movieCleanup=window.GroupRealBabyPractice.mount({player,onPrevious:()=>move(-1),onContinue:()=>move(1)});return;}
-    const params=assignment(),list=frames['group-assignment-block'].frameList;
-    const f=replaceParameters(list[movieIndex],params),source=f.video.source[0].src;
-    const controlled=f.kind==='exp-lookit-video-infant-control';
-    const delay=Number(f.measurementPeriodDelay||0),ceiling=Number(f.requiredDuration||60);
-    const token=generation;
+    const params=assignment(),list=frames['group-assignment-block'].frameList.map(f=>replaceParameters(f,params));
+    const trialIndexes=list.flatMap((f,i)=>f.kind==='exp-lookit-video-infant-control'?[i]:[]);
+    const trialNumber=i=>{const n=trialIndexes.findIndex(t=>t===i||t===i+1);return n<0?0:n+1;};
+    const trialStart=i=>{const n=trialNumber(i);return n?trialIndexes[n-1]-1:i;};
     const icon=(symbol,label)=>'<span class="transport-symbol" aria-hidden="true">'+symbol+'</span><span class="transport-label">'+label+'</span>';
-    player.innerHTML='<section class="movie-card"><div class="movie-stage"><video playsinline preload="auto" aria-label="GROUP study movie" src="'+esc(source)+'"></video><div class="movie-overlay"><div><h2>'+(movieIndex===0?'The study starts now':'Ready?')+'</h2>'+(movieIndex===0?'<p>Start when your baby is looking at the screen.</p>':'')+'<button type="button" data-play aria-label="Start movie">'+icon('▶','Start')+'</button></div></div></div><p class="movie-status" role="status"></p><p class="movie-keyboard-reminder">Press <kbd>P</kbd> to pause</p><div class="movie-actions"><button type="button" data-replay aria-label="Replay current movie from the beginning">'+icon('↻','Replay')+'</button><button type="button" data-pause aria-label="Pause movie">'+icon('Ⅱ','Pause')+'</button></div></section>';
-    const video=player.querySelector('video'),overlay=player.querySelector('.movie-overlay'),status=player.querySelector('.movie-status'),pauseButton=player.querySelector('[data-pause]');
-    let running=false,paused=false,timer=null,disposed=false,attempt=0;
-    function requestFullscreen(){player.classList.add('study-immersive');if(!document.fullscreenElement&&player.requestFullscreen)player.requestFullscreen().catch(()=>{});}
-    function play(){
-      if(disposed)return;
-      requestFullscreen();clearTimeout(timer);attempt++;const playAttempt=attempt;
-      running=false;paused=false;video.pause();video.currentTime=0;
-      pauseButton.innerHTML=icon('Ⅱ','Pause');pauseButton.setAttribute('aria-label','Pause movie');
-      status.classList.remove('is-error');status.textContent='';overlay.hidden=true;running=true;
-      const result=video.play();
-      if(result&&result.catch)result.catch(()=>{
-        if(disposed||playAttempt!==attempt)return;
-        running=false;overlay.hidden=false;overlay.firstElementChild.innerHTML='<h2>Ready to continue?</h2><button type="button" data-retry aria-label="Start movie">'+icon('▶','Start')+'</button>';
-        overlay.querySelector('[data-retry]').onclick=play;
-      });
+    player.innerHTML='<section class="movie-card"><div class="movie-stage continuous-stage"><video playsinline preload="auto" aria-label="GROUP study movie"></video><video playsinline preload="auto" aria-hidden="true" style="visibility:hidden"></video><canvas class="movie-hold" aria-hidden="true" hidden></canvas><div class="movie-overlay"><div><h2>The study starts now</h2><p>Start when your baby is looking at the screen.</p><button type="button" data-play aria-label="Start study">'+icon('▶','Start')+'</button></div></div></div><div class="movie-context"><strong data-trial-label>Getting ready</strong><span>Press <kbd>P</kbd> to pause</span></div><div class="movie-actions"><button type="button" data-replay aria-label="Replay current trial from the beginning">'+icon('↻','Replay')+'</button><button type="button" data-pause aria-label="Pause study">'+icon('Ⅱ','Pause')+'</button></div></section>';
+    const videos=[...player.querySelectorAll('.movie-stage video')],overlay=player.querySelector('.movie-overlay'),hold=player.querySelector('.movie-hold'),label=player.querySelector('[data-trial-label]'),pauseButton=player.querySelector('[data-pause]');
+    let active=-1,desired=movieIndex,running=false,paused=false,disposed=false,serial=0,timer=null,readyTimer=null;
+    const loaded=new WeakMap();
+    function prepare(v,i){if(i>=list.length)return;if(loaded.get(v)!==i){v.pause();v.src=list[i].video.source[0].src;loaded.set(v,i);v.load();}}
+    function updateLabel(i){const n=trialNumber(i);label.textContent=n?'Trial '+n+' of '+trialIndexes.length: i===0?'Getting ready':'Introduction';player.dataset.studyEntry=String(i);player.dataset.studyTrial=String(n);}
+    function holdFrame(){if(active<0)return;const v=videos[active];if(v.readyState<2||!v.videoWidth)return;try{hold.width=v.videoWidth;hold.height=v.videoHeight;hold.getContext('2d').drawImage(v,0,0);hold.hidden=false;}catch{}}
+    function full(){player.classList.add('study-immersive');if(!document.fullscreenElement&&player.requestFullscreen)player.requestFullscreen().catch(()=>{});}
+    function waitReady(v,token){return new Promise((resolve,reject)=>{if(v.readyState>=2){resolve();return;}const done=()=>{clearTimeout(readyTimer);v.removeEventListener('loadeddata',yes);v.removeEventListener('error',no);};const yes=()=>{done();if(token!==serial||disposed)reject(new Error('cancelled'));else resolve();};const no=()=>{done();reject(new Error('load'));};v.addEventListener('loadeddata',yes,{once:true});v.addEventListener('error',no,{once:true});readyTimer=setTimeout(no,20000);});}
+    function present(v,token){return new Promise(resolve=>{let settled=false;let fallback;const done=()=>{if(settled)return;settled=true;clearTimeout(fallback);resolve();};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(done);else requestAnimationFrame(()=>requestAnimationFrame(done));fallback=setTimeout(done,500);});}
+    function showError(){if(disposed)return;running=false;overlay.hidden=false;overlay.firstElementChild.innerHTML='<h2>Movie could not load</h2><p>Check your connection, then try again.</p><button type="button" data-retry>'+icon('↻','Try again')+'</button>';overlay.querySelector('[data-retry]').onclick=()=>start(desired);}
+    async function start(i){
+      if(disposed)return;clearTimeout(timer);clearTimeout(readyTimer);const token=++serial;desired=i;running=false;paused=false;holdFrame();videos.forEach(v=>v.pause());
+      if(i>=list.length){movieIndex=0;move(1);return;}
+      const slot=active===0?1:0,v=videos[slot];prepare(v,i);v.currentTime=0;v.playbackRate=1;v.muted=false;
+      overlay.hidden=true;pauseButton.innerHTML=icon('Ⅱ','Pause');pauseButton.setAttribute('aria-label','Pause study');
+      try{
+        await waitReady(v,token);if(disposed||token!==serial)return;
+        await v.play();await present(v,token);if(disposed||token!==serial){v.pause();return;}
+        if(active>=0)videos[active].style.visibility='hidden';v.style.visibility='visible';v.setAttribute('aria-hidden','false');active=slot;movieIndex=i;running=true;hold.hidden=true;updateLabel(i);
+        prepare(videos[1-slot],i+1);
+      }catch(error){if(!disposed&&token===serial)showError();}
     }
-    function nextMovie(){
-      if(disposed)return;clearTimeout(timer);running=false;attempt++;video.pause();
-      movieIndex++;
-      if(movieIndex>=list.length){movieIndex=0;move(1);}
-      else{show(index);player.querySelector('[data-play]')?.click();}
-    }
+    function begin(){full();start(desired);}
+    function restart(){full();const i=trialStart(desired);start(i);}
     function pause(){
-      if(disposed||(!running&&!paused))return;
-      clearTimeout(timer);attempt++;running=false;paused=true;video.pause();
-      pauseButton.innerHTML=icon('▶','Restart');pauseButton.setAttribute('aria-label','Restart paused movie from the beginning');
-      overlay.hidden=false;overlay.firstElementChild.innerHTML='<h2>Paused</h2><p>Continuing restarts this movie.</p><button type="button" data-resume aria-label="Restart movie from the beginning">'+icon('▶','Restart')+'</button>';
-      overlay.querySelector('[data-resume]').onclick=play;
+      if(disposed||paused)return;clearTimeout(timer);clearTimeout(readyTimer);serial++;holdFrame();videos.forEach(v=>v.pause());running=false;paused=true;
+      const n=trialNumber(desired);label.textContent=n?'Trial '+n+' of '+trialIndexes.length+' — paused':'Introduction — paused';
+      pauseButton.innerHTML=icon('▶','Restart');pauseButton.setAttribute('aria-label','Restart paused trial from the beginning');overlay.hidden=false;
+      overlay.firstElementChild.innerHTML='<h2>'+(n?'Trial '+n+' paused':'Paused')+'</h2><p>Restart begins this '+(n?'trial, including its attention getter.':'intro clip again.')+'</p><button type="button" data-resume>'+icon('▶','Restart')+'</button>';overlay.querySelector('[data-resume]').onclick=restart;
     }
-    video.onended=()=>{
-      if(disposed||!running)return;
-      if(!controlled)nextMovie();
-      else timer=setTimeout(()=>{if(!disposed&&running&&generation===token)nextMovie();},Math.max(0,ceiling-delay)*1000);
-    };
-    video.onerror=()=>{
-      if(disposed)return;attempt++;running=false;clearTimeout(timer);overlay.hidden=false;
-      overlay.firstElementChild.innerHTML='<h2>Movie could not load</h2><button type="button" data-retry aria-label="Retry movie">'+icon('↻','Try again')+'</button>';
-      overlay.querySelector('[data-retry]').onclick=()=>{video.load();play();};
-    };
-    function key(e){
-      if(e.key==='Escape'){player.classList.remove('study-immersive');if(document.fullscreenElement===player)document.exitFullscreen?.().catch(()=>{});return;}
-      if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.key.toLowerCase()!=='p'||e.repeat)return;
-      if((e.code==='Space'||e.key===' ')&&controlled&&running){
-        e.preventDefault();if(video.ended||video.currentTime>=delay)nextMovie();
-      }else if(e.key.toLowerCase()==='p'){e.preventDefault();paused?play():pause();}
-    }
-    function visibility(){if(document.hidden&&running)pause();}
-    player.querySelector('[data-play]').onclick=play;
-    player.querySelector('[data-replay]').onclick=play;
-    pauseButton.onclick=()=>paused?play():pause();
-    document.addEventListener('keydown',key);document.addEventListener('visibilitychange',visibility);
-    movieCleanup=()=>{disposed=true;attempt++;clearTimeout(timer);running=false;video.onended=null;video.onerror=null;video.pause();document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',visibility);};
+    function advance(){if(!running||disposed)return;running=false;start(desired+1);}
+    videos.forEach((v,slot)=>{v.onended=()=>{if(slot!==active||!running||disposed)return;const f=list[desired];if(f.kind!=='exp-lookit-video-infant-control')advance();else{const delay=Number(f.measurementPeriodDelay||0),ceiling=Number(f.requiredDuration||60);timer=setTimeout(advance,Math.max(0,ceiling-v.duration)*1000);}};v.onerror=()=>{if(slot===active&&running)showError();};});
+    function key(e){if(e.repeat||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==='Escape'){player.classList.remove('study-immersive');if(document.fullscreenElement===player)document.exitFullscreen?.().catch(()=>{});return;}if(e.key.toLowerCase()==='p'){e.preventDefault();paused?restart():pause();}else if((e.code==='Space'||e.key===' ')&&running){const f=list[desired],v=videos[active];if(f.kind==='exp-lookit-video-infant-control'){e.preventDefault();if(v.currentTime>=Number(f.measurementPeriodDelay||0)||v.ended)advance();}}}
+    function visibility(){if(document.hidden&&(running||!overlay.hidden===false))pause();}
+    player.querySelector('[data-play]').onclick=begin;player.querySelector('[data-replay]').onclick=restart;pauseButton.onclick=()=>paused?restart():pause();
+    document.addEventListener('keydown',key);document.addEventListener('visibilitychange',visibility);updateLabel(desired);prepare(videos[0],desired);prepare(videos[1],desired+1);
+    movieCleanup=()=>{disposed=true;serial++;clearTimeout(timer);clearTimeout(readyTimer);videos.forEach(v=>{v.onended=null;v.onerror=null;v.pause();v.removeAttribute('src');v.load();});document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',visibility);delete player.dataset.studyEntry;delete player.dataset.studyTrial;};
   }
+
   function show(position){
     generation++;movieCleanup();movieCleanup=()=>{};stopMedia();
     if(order[position]!=='group-assignment-block'){player.classList.remove('study-immersive');if(document.fullscreenElement===player)document.exitFullscreen?.().catch(()=>{});}
