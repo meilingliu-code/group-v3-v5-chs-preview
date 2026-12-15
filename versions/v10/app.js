@@ -130,7 +130,8 @@
       const slot=active===0?1:0,v=videos[slot];prepare(v,i);v.currentTime=0;v.playbackRate=1;v.muted=false;
       overlay.hidden=true;pauseButton.innerHTML=icon('Ⅱ','Pause');pauseButton.setAttribute('aria-label','Pause study');
       try{
-        await waitReady(v,token);if(disposed||token!==serial)return;
+        if(v.readyState<2)await waitReady(v,token);if(disposed||token!==serial)return;
+        v.style.visibility='visible';
         await v.play();await present(v,token);if(disposed||token!==serial){v.pause();return;}
         if(active>=0)videos[active].style.visibility='hidden';v.style.visibility='visible';v.setAttribute('aria-hidden','false');active=slot;movieIndex=i;running=true;hold.hidden=true;updateLabel(i);
         prepare(videos[1-slot],i+1);
