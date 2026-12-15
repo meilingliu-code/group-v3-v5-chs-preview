@@ -69,3 +69,6 @@
 .movie-context{display:flex;align-items:center;justify-content:center;gap:8px 24px;flex-wrap:wrap;padding:6px 8px;color:#294b40;text-align:center;line-height:20px;font-size:14px}
 .movie-context strong{font-size:16px}
 #experiment-player:is(:fullscreen,.study-immersive) .movie-context{color:white}
+
+/* The buffered videos are positioned layers, so give the grid an explicit full-width track. */
+#experiment-player:is(:fullscreen,.study-immersive) .movie-card{grid-template-columns:minmax(0,1fr);justify-content:stretch}
