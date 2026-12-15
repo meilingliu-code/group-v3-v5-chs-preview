@@ -133,7 +133,7 @@
         if(v.readyState<2)await waitReady(v,token);if(disposed||token!==serial)return;
         v.style.visibility='visible';
         await v.play();await present(v,token);if(disposed||token!==serial){v.pause();return;}
-        if(active>=0)videos[active].style.visibility='hidden';v.style.visibility='visible';v.setAttribute('aria-hidden','false');active=slot;movieIndex=i;running=true;hold.hidden=true;updateLabel(i);
+        if(active>=0){videos[active].style.visibility='hidden';videos[active].setAttribute('aria-hidden','true');}v.style.visibility='visible';v.setAttribute('aria-hidden','false');active=slot;movieIndex=i;running=true;hold.hidden=true;updateLabel(i);
         prepare(videos[1-slot],i+1);
       }catch(error){if(!disposed&&token===serial)showError();}
     }
