@@ -1,0 +1,10 @@
+{
+  "voice": "NaturalReaders Evelyn",
+  "sourceExportSpeed": 1.15,
+  "targetEquivalentSpeed": 1,
+  "playbackRate": 0.8695652173913044,
+  "preservesPitch": true,
+  "method": "Playback compensation of existing 1.15x exports; not regenerated in NaturalReaders.",
+  "scope": "Narration and spoken practice feedback only; sound check and videos unchanged.",
+  "updated": "2026-12-15"
+}
